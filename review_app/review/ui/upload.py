@@ -19,6 +19,7 @@ CONFLICT_KEY = "mode_conflict"
 @dataclass(frozen=True)
 class UploadSpec:
     mode: str = "review"
+    title: str = "Review the workpaper"  # the navigation shows only the short mode name
     start: Callable[[rs.SessionState], None] = rs.start_review
     start_label: Callable[[], str] = lambda: "Start review"
     read_only: bool = False  # the mode never changes the workbook
@@ -49,10 +50,14 @@ def _confirm() -> None:
 
 
 def render(spec: UploadSpec = REVIEW) -> None:
-    st.title("Review AI")
+    st.title(spec.title)
+    st.warning(
+        "This app runs on Streamlit web hosting: uploaded files are sent to its servers. "
+        "Do not upload real client data. Use synthetic workbooks and reports only."
+    )
     st.write(
         "Upload the workbook that was reviewed and the JSON report produced by the review skill. "
-        "Everything stays on this computer. The uploaded workbook is never changed: fixes go into a copy."
+        "The uploaded workbook is never changed: fixes go into a copy."
     )
     col1, col2 = st.columns(2)
     wb = col1.file_uploader(

@@ -37,6 +37,8 @@ PAGE_TOP_PADDING_CSS = "4.25rem"
 # Both columns are as tall as the browser window (minus the top space, bottom padding and 1rem slack) and scroll on their own.
 PANE_HEIGHT_CSS = "calc(100vh - 5.75rem)"
 PANE_MIN_HEIGHT_PX = 480
+# Left sidebar (mode navigation, one word per mode): narrower than Streamlit's own minimum of 200 px.
+SIDEBAR_WIDTH_CSS = "8rem"
 # Skill validator: largest cell range accepted as the place of a missed problem.
 MISS_RANGE_MAX_CELLS = 10_000
 # Saved validation session (labels, comments, misses): small JSON; larger means it is not ours.

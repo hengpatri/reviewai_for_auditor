@@ -309,3 +309,10 @@ def test_filters_limit_flags_and_counts(state):
     assert rs.filters_on(state)
     rs.set_filters(state, rules=[])
     assert not rs.filters_on(state) and rs.progress(state, filtered=True) == full
+
+
+def test_at_upload_only_before_the_work_starts():
+    # The mode navigation is shown only on the upload page (app.py); every work page hides it.
+    assert rs.at_upload(rs.SessionState())
+    for page in ("review", "complete", "v_label", "v_misses", "v_check", "v_results"):
+        assert not rs.at_upload(rs.SessionState(page=page))

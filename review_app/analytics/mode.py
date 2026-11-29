@@ -3,4 +3,4 @@
 from review_app.analytics.ui import page
 from review_app.core.mode import Mode
 
-MODE = Mode(key="analytics", label="Analyse validations", render=page.render)
+MODE = Mode(key="analytics", label="Analyse", render=page.render)
