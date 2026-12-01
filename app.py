@@ -19,9 +19,9 @@ if not logging.getLogger("review_app").handlers:
     logging.getLogger("review_app").addHandler(handler)
     logging.getLogger("review_app").setLevel(logging.INFO)
 
-# Less space above the page; the right panel is as tall as the window and scrolls on its own (like the workbook pane).
+# Start the content below Streamlit's header; both panes shrink equally so the page still fits the window.
 st.html(
-    "<style>.block-container { padding-top: 1.5rem; padding-bottom: 0.5rem; }"
+    f"<style>.block-container {{ padding-top: {limits.PAGE_TOP_PADDING_CSS}; padding-bottom: 0.5rem; }}"
     f".st-key-rai-panel {{ height: {limits.PANE_HEIGHT_CSS}; min-height: {limits.PANE_MIN_HEIGHT_PX}px;"
     " overflow-y: auto; overflow-x: hidden; }</style>"
 )

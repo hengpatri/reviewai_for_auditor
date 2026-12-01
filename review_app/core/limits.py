@@ -31,8 +31,10 @@ WRITABLE_EXTENSIONS: tuple[str, ...] = (".xlsx", ".xlsm")
 SHEET_RENDER_MAX_CELLS = 20_000
 LARGE_SHEET_WINDOW_ROWS = 200
 RANGE_HIGHLIGHT_MAX = 400
-# Both columns are as tall as the browser window (minus the page padding) and scroll on their own.
-PANE_HEIGHT_CSS = "calc(100vh - 3rem)"
+# Streamlit's header is 3.75rem (Streamlit 1.67) and lies over the content; 0.5rem is left as a gap.
+PAGE_TOP_PADDING_CSS = "4.25rem"
+# Both columns are as tall as the browser window (minus top padding, bottom padding and their margins) and scroll on their own.
+PANE_HEIGHT_CSS = "calc(100vh - 5.75rem)"
 PANE_MIN_HEIGHT_PX = 480
 # Skill validator: largest cell range accepted as the place of a missed problem.
 MISS_RANGE_MAX_CELLS = 10_000
