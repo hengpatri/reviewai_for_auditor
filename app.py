@@ -1,14 +1,15 @@
 """Review AI: Streamlit entry point. Run with `uv run streamlit run app.py`.
 
-This file sets up the page and the navigation; every mode draws its own pages (see review_app/modes.py)."""
+This file only routes between the three screens; all logic lives in review_app."""
 
 import logging
 
 import streamlit as st
 
-from review_app.core import limits
-from review_app.modes import MODES
-from review_app.review.ui.state import get_state
+from review_app import limits
+from review_app.ui import completion, panel, upload, workbook_pane
+from review_app.ui.state import get_state
+from review_app.ui.validate import check, label, misses, results
 
 st.set_page_config(page_title="Review AI", page_icon="📋", layout="wide")
 
@@ -26,7 +27,24 @@ st.html(
     " overflow-y: auto; overflow-x: hidden; }</style>"
 )
 
-# The page of the mode the session is in opens first, so a reload or a new tab returns to the work in progress.
-current = get_state().mode
-pages = [st.Page(m.render, title=m.label, url_path=m.key, default=m.key == current) for m in MODES]
-st.navigation(pages, position="sidebar" if len(pages) > 1 else "hidden").run()
+state = get_state()
+if state.page == "upload":
+    upload.render()
+elif state.page == "complete":
+    completion.render()
+elif state.page == "v_check":
+    check.render()
+elif state.page == "v_results":
+    results.render()
+elif state.page in ("v_label", "v_misses"):
+    left, right = st.columns([7, 3], gap="small")
+    with left:
+        workbook_pane.render(state, select_mode=state.page == "v_misses")
+    with right, st.container(key="rai-panel", border=False):
+        (label if state.page == "v_label" else misses).render()
+else:
+    left, right = st.columns([7, 3], gap="small")
+    with left:
+        workbook_pane.render(state)
+    with right, st.container(key="rai-panel", border=False):
+        panel.render(state)

@@ -53,7 +53,7 @@ To run it on a server instead, use the `Dockerfile` in this folder; requirements
 
 ## Validate the skill
 
-In the sidebar navigation, open *Validate the skill* instead of *Review the workpaper*. The
+On the upload page, choose *Validate the skill (label findings and score it)* instead of *Review the workpaper*. The
 validator measures the skill against the workpaper; it never changes the workbook. Four steps, shown as
 *1 Label → 2 Missed → 3 Check → 4 Results*:
 
@@ -88,28 +88,6 @@ upload the **same** workbook and report plus the saved session in *Saved validat
 refused. Method: [docs/reference/validation-methodology.md](../../docs/reference/validation-methodology.md);
 design: [docs/design-history/specs/2026-11-17-validator-mode-design.md](../../docs/design-history/specs/2026-11-17-validator-mode-design.md).
 
-## Analyse validations
-
-For developers and the rulebook owner. In the sidebar navigation, open *Analyse validations* and load the
-`<stem>_skill_validation.md` reports written by *Validate the skill* (any number, any versions). Nothing is stored: load the
-files again next time. Reports of the same Run ID are kept once; each run gets a label taken from its file name
-(`…_skill_validation-Qwen-omp.md` becomes *Qwen-omp*), which you can edit or untick in the table.
-
-- **Overview:** one row per run (skill version, F2, recall, precision, TP / FP / FN, answer key) and a chart of the chosen score
-  by skill version. Filter by workbook and skill version above the tabs.
-- **Totals:** TP / FP / FN and recall, precision, F2 over all selected reports, for all rules together and for each rule
-  (counts summed, then scored), with a CSV download.
-- **Rule:** pick a rule to see TP / FP / FN, recall and precision in each run, oldest version first; below, the rules with the most
-  false alarms and the most missed problems over all selected runs.
-- **Compare:** run A against run B by rule and location: appeared, disappeared, label changed, same, with both comments.
-- **Comments:** every validator comment, filtered by rule, label, run or text.
-- *Show rules under their current ID* counts rules renamed or merged on 25 Nov (for example `QLT-CMP-03` is now `WRK-PRC-02`)
-  under the new ID. Every table has a CSV download; text that a spreadsheet would run as a formula gets a leading apostrophe.
-
-A file that is not a validation report is refused with a message; a missing section, an unknown label or counts that disagree
-with the findings are shown as notes and the rest of the file is still used. The reports hold the workbook name, locations and
-comments: keep them in the team's own storage, not in Git. Format: [docs/reference/validation-report-format.md](../../docs/reference/validation-report-format.md).
-
 ## What is applied automatically
 
 | Change in the report | Example | Applied |
@@ -123,7 +101,7 @@ comments: keep them in the team's own storage, not in Git. Format: [docs/referen
 ## How the workbook is written
 
 The workbook is **never re-saved through openpyxl**, which would drop parts it does not know (sensitivity-label
-metadata, threaded comments, slicers, custom XML, …). `review_app/core/package_patch.py` copies every package part byte
+metadata, threaded comments, slicers, custom XML, …). `review_app/package_patch.py` copies every package part byte
 for byte and replaces only the exact XML element text of the changed cells or columns; fonts and cell formats are
 appended to `styles.xml`. After cell edits `calcChain.xml` is removed and `fullCalcOnLoad` is set, so Excel recalculates
 on open. openpyxl is used only to read.
@@ -158,11 +136,8 @@ refreshed**: download the review log before you leave.
 
 ## Development
 
-The code is split into modes (`review_app/review/`, `review_app/validate/`) on top of shared code (`review_app/core/`); a mode can be
-added or removed on its own. Map and rules: [docs/reference/web-app-modules.md](../../docs/reference/web-app-modules.md).
-
 ```bash
-uv run --frozen pytest -q          # unit, workbook, module-boundary and Streamlit AppTest tests (tests/core, review, validate)
+uv run --frozen pytest -q          # unit, workbook and Streamlit AppTest tests
 uv run --frozen ruff check .
 uv lock --check
 ```
@@ -173,7 +148,7 @@ Tests use synthetic workbooks only. To also run them on a real report and workbo
 REVIEWAI_EXAMPLE_JSON=/path/to/WP.review.json REVIEWAI_EXAMPLE_XLSX=/path/to/WP.xlsx uv run --frozen pytest -q
 ```
 
-`review_app/core/schema/review-report.schema.json` is a copy of `shared/review-report.schema.json`; a test fails if they
+`review_app/schema/review-report.schema.json` is a copy of `shared/review-report.schema.json`; a test fails if they
 differ. When the skill schema changes: skill schema → `shared/` → this copy.
 
 ## Manual acceptance (in Excel)

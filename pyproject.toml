@@ -1,6 +1,6 @@
 [project]
 name = "review-web-app"
-version = "0.4.0"
+version = "0.2.0"
 description = "Review AI: a local Streamlit app for reviewing the findings of the workpaper-quality skill"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -9,7 +9,6 @@ dependencies = [
     "openpyxl>=3.1",
     "pydantic>=2.7",
     "jsonschema>=4.22",
-    "pandas>=2.2",
 ]
 
 [dependency-groups]
