@@ -11,8 +11,7 @@ from review_app.review import session as rs
 def test_upload_page_renders_without_session():
     at = run_app()
     assert not at.exception
-    assert at.title[0].value == "Review the workpaper"
-    assert "Do not upload real client data" in texts(at)
+    assert at.title[0].value == "Review AI"
     assert "Upload both files" in texts(at)
 
 

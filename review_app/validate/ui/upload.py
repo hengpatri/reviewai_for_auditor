@@ -65,7 +65,6 @@ def _keeps_work(state: rs.SessionState) -> bool:
 
 SPEC = upload.UploadSpec(
     mode="validate",
-    title="Validate the skill",
     start=_start,
     start_label=_label,
     read_only=True,

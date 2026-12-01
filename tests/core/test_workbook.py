@@ -79,3 +79,27 @@ def test_real_workbook_profile(real_workbook):
     assert p.sheet_names == ["Lead", "Testing", "Reconcilation", "Formatting Examples"]
     assert all(s.state == "visible" for s in p.sheets) and p.writable
     assert "docMetadata/LabelInfo.xml" in p.parts and "xl/calcChain.xml" in p.parts
+
+
+def test_pivot_cache_records_are_not_parsed():
+    """openpyxl would parse pivot records on every load (minutes for a large cache); the reader empties them."""
+    import io
+    import zipfile
+
+    from conftest import build_workbook
+
+    from review_app.core.workbook import _without_pivot_records
+
+    plain = build_workbook()
+    assert _without_pivot_records(plain) is plain
+    records = b"<pivotCacheRecords>" + b"<r/>" * 1000 + b"</pivotCacheRecords>"
+    data = build_workbook(extras={"xl/pivotCache/pivotCacheRecords1.xml": records})
+    lite = _without_pivot_records(data)
+    with zipfile.ZipFile(io.BytesIO(data)) as a, zipfile.ZipFile(io.BytesIO(lite)) as b:
+        assert a.namelist() == b.namelist()
+        assert b'count="0"' in b.read("xl/pivotCache/pivotCacheRecords1.xml")
+        for name in a.namelist():
+            if name != "xl/pivotCache/pivotCacheRecords1.xml":
+                assert a.read(name) == b.read(name)
+    r = WorkbookReader(data)
+    assert r.data == data and "xl/pivotCache/pivotCacheRecords1.xml" in r.profile(SYN_NAME).parts

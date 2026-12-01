@@ -212,11 +212,6 @@ def _location_checks(findings: list[NormalizedFinding], profile: WorkbookProfile
     return out
 
 
-def at_upload(state: SessionState) -> bool:
-    """On the upload page the mode can still be chosen; any other page is work in progress in the current mode."""
-    return state.page == "upload"
-
-
 def start_review(state: SessionState) -> None:
     if not state.can_start:
         return

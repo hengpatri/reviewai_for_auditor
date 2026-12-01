@@ -35,4 +35,4 @@ def _select(state, sheet: str, ref: str) -> None:
 hooks.register("validate", hooks.ModeHooks(has_work=_has_work, discard_work=_discard, is_reviewed=_is_reviewed))
 workbook_pane.set_overlay(workbook_pane.Overlay(places=_places, selection=_selection, select=_select))
 
-MODE = Mode(key="validate", label="Validate", render=page.render)
+MODE = Mode(key="validate", label="Validate the skill", render=page.render)

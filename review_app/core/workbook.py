@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
 import warnings
 import zipfile
 from dataclasses import dataclass
@@ -26,6 +27,31 @@ from review_app.core.package_patch import WORKSHEET_TYPE, defined_names, structu
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+_PIVOT_RECORDS = re.compile(r"xl/pivotCache/pivotCacheRecords\d+\.xml")
+_EMPTY_PIVOT_RECORDS = (
+    b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    b'<pivotCacheRecords xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="0"/>'
+)
+
+
+def _without_pivot_records(data: bytes) -> bytes:
+    """A copy of the package for openpyxl in which every pivot cache records part is empty.
+
+    openpyxl parses pivot cache records into Python objects on every full load. A 60 MB records part takes many
+    minutes and gigabytes of memory, and the reader never needs it: cells, sheets and names do not depend on it, and
+    changes are written by package_patch from the original bytes. Packages without pivot records are returned as is."""
+    with zipfile.ZipFile(io.BytesIO(data)) as src:
+        infos = src.infolist()
+        if not any(_PIVOT_RECORDS.fullmatch(i.filename) for i in infos):
+            return data
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+            for info in infos:
+                body = _EMPTY_PIVOT_RECORDS if _PIVOT_RECORDS.fullmatch(info.filename) else src.read(info)
+                dst.writestr(info, body)
+    return out.getvalue()
 
 
 def _peek(ws: Worksheet, row: int, col: int):
@@ -75,8 +101,9 @@ class WorkbookReader:
         self.data = data
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # openpyxl warns about extensions it does not read; reading is unaffected
-            self.wb = load_workbook(io.BytesIO(data), data_only=False, keep_links=True)
-            self.values = load_workbook(io.BytesIO(data), data_only=True, keep_links=True)
+            lite = _without_pivot_records(data)
+            self.wb = load_workbook(io.BytesIO(lite), data_only=False, keep_links=True)
+            self.values = load_workbook(io.BytesIO(lite), data_only=True, keep_links=True)
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             self.entries = workbook_sheets(zf)
             self.names = defined_names(zf)
