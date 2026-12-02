@@ -58,6 +58,14 @@ def test_round_trip_restores_the_work(worked, syn_report, syn_bytes):
     assert sv.outcomes(fresh.order, b) == sv.outcomes(worked.order, a)
 
 
+def test_resume_shows_the_saved_finding_sheet(worked, syn_report, syn_bytes):
+    rs.jump(worked, "C015")
+    fresh = _start(syn_report, syn_bytes)
+    assert fresh.active_sheet == "Lead"
+    vs.apply(fresh, vs.parse(fresh, vs.dump(worked)))
+    assert fresh.current_id == "C015" and fresh.active_sheet == "Hidden Calc"
+
+
 def test_removed_miss_id_is_not_reused_after_resume(worked, syn_report, syn_bytes):
     fresh = _start(syn_report, syn_bytes)
     vs.apply(fresh, vs.parse(fresh, vs.dump(worked)))

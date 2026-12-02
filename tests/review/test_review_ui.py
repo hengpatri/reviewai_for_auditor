@@ -89,8 +89,9 @@ def test_follow_up_decision_and_navigation(at):
     assert state.decisions["C001"].value == D.RESOLVED
     at.button(key="dup:C001:C016").click().run()
     assert state.current_id == "C016"
+    ids = rs.visible_ids(state)
     at.button(key="nav_prev").click().run()
-    assert state.current_id == "C015"
+    assert state.current_id == ids[ids.index("C016") - 1]
 
 
 def test_filters_keep_current_valid(at):

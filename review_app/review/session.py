@@ -180,9 +180,17 @@ def start_session(workbook_name: str, workbook_bytes: bytes, report_name: str, r
         )
     state.validation_warnings += _location_checks(findings, state.profile)
     state.findings = {f.id: f for f in findings}
-    state.order = [f.id for f in findings]
+    sheet_order = {name: index for index, name in enumerate(state.profile.sheet_names)}
+    state.order = [f.id for f in sorted(findings, key=lambda f: _finding_sheet_index(f, sheet_order))]
     log.info("Session loaded: %d findings, schema %s", len(findings), meta.schema_version)
     return state
+
+
+def _finding_sheet_index(finding: NormalizedFinding, sheet_order: dict[str, int]) -> int:
+    return min(
+        (sheet_order[loc.sheet] for loc in finding.locations if loc.sheet is not None and loc.sheet in sheet_order),
+        default=len(sheet_order),
+    )
 
 
 def _location_checks(findings: list[NormalizedFinding], profile: WorkbookProfile) -> list[ValidationIssue]:
@@ -357,15 +365,15 @@ def set_active_sheet(state: SessionState, sheet: str) -> None:
 
 
 def finding_cells(state: SessionState, fid: str) -> tuple[str | None, list[str], str | None]:
-    """(sheet, anchor cells to highlight, target) for a finding: the cells of its locations on the first located
-    sheet, mapped to merge anchors. Large ranges contribute their two corners only."""
+    """Return the finding's first workbook sheet, its highlighted anchors and target."""
     f = state.findings.get(fid)
     if f is None or state.profile is None:
         return None, [], None
-    names = set(state.profile.sheet_names)
-    sheet = next((loc.sheet for loc in f.locations if loc.sheet in names), None)
-    if sheet is None:
+    names = state.profile.sheet_names
+    index = _finding_sheet_index(f, {name: i for i, name in enumerate(names)})
+    if index == len(names):
         return None, [], None
+    sheet = names[index]
     refs: list[str] = []
     for loc in f.locations:
         if loc.sheet != sheet:

@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from review_app import __version__
 from review_app.core import limits
 from review_app.core.models import utc_now
+from review_app.review import session as rs
 from review_app.review.session import SessionState
 from review_app.validate import state as vstate
 from review_app.validate.skill_validation import ValidationState
@@ -109,7 +110,7 @@ def apply(state: SessionState, restored: Restored) -> None:
     state.ext[vstate.KEY] = restored.validation
     state.page = restored.page
     if restored.current_id is not None:
-        state.current_id = restored.current_id
+        rs.jump(state, restored.current_id)
     state.version += 1
 
 

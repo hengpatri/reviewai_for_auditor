@@ -57,7 +57,9 @@ In the sidebar navigation, open *Validate the skill* instead of *Review the work
 validator measures the skill against the workpaper; it never changes the workbook. Four steps, shown as
 *1 Label → 2 Missed → 3 Check → 4 Results*:
 
-1. **Label:** mark each finding *Real problem*, *False alarm* or *Duplicate*, with an optional comment.
+1. **Label:** mark each finding *Real problem*, *False alarm* or *Duplicate*, with an optional comment. Findings follow
+   workbook tab order, retaining report order within each tab. Findings on multiple sheets use the first workbook tab;
+   findings without a matching sheet appear last.
 2. **Missed:** select a cell or range in the workbook (click, shift+click or drag), pick the rule (or *Other*) and add
    a note. These are problems the skill did not report.
 3. **Check:** all labels and misses on one page, with warnings for unlabelled findings and open suggestions.

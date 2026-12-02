@@ -36,6 +36,22 @@ def test_start_and_progress(state):
     assert state.current_id == "C002"  # first open Quick Fix
 
 
+def test_findings_follow_workbook_sheet_order(syn_report, syn_bytes):
+    for rule in syn_report["rules"]:
+        rule["findings"] = list(reversed(rule.get("findings") or []))
+    syn_report["rules"].reverse()
+    report_order = [f["id"] for rule in syn_report["rules"] for f in rule.get("findings") or []]
+    state = rs.start_session(SYN_NAME, syn_bytes, "Synthetic_Leadsheet.review.json", json.dumps(syn_report).encode())
+
+    rs.start_review(state)
+
+    assert report_order.index("C010") < report_order.index("C002")
+    assert state.order.index("C002") < state.order.index("C010") < state.order.index("C015")
+    lead_in_report = [fid for fid in report_order if state.findings[fid].sheets == ["Lead"]]
+    assert [fid for fid in state.order if fid in lead_in_report] == lead_in_report
+    assert state.order.index("C012") > state.order.index("C015")
+
+
 def test_blocking_errors_keep_the_upload_page(syn_bytes):
     state = rs.start_session(SYN_NAME, syn_bytes, "r.json", b"{broken")
     assert state.validation_errors and not state.can_start
@@ -70,7 +86,7 @@ def test_filters_keep_a_valid_current_finding(state):
     rs.set_filters(state, sheets=[], themes=["B. Work performed"])
     assert rs.visible_ids(state) == []
     rs.set_tab(state, Resolution.FOLLOW_UP)
-    assert rs.visible_ids(state) == ["C013", "C014", "C015", "C016"]
+    assert set(rs.visible_ids(state)) == {"C013", "C014", "C015", "C016"}
 
 
 def test_navigation(state):
@@ -226,8 +242,22 @@ def test_active_sheet_follows_current_finding(state):
     assert state.active_sheet == "Lead"  # C002 is on Lead
     rs.jump(state, "C010")
     assert state.active_sheet == "Kunde's Daten"
-    rs.go(state, "next")
-    assert state.active_sheet == "Lead"  # C011
+    rs.go(state, "previous")
+    assert state.active_sheet == "Lead"
+
+
+def test_cross_sheet_finding_uses_first_workbook_tab(syn_report, syn_bytes):
+    syn_report["rules"][0]["findings"][0]["locations"] = [
+        {"kind": "cell", "sheet": "Kunde's Daten", "cell": "C75"},
+        {"kind": "cell", "sheet": "Lead", "cell": "A40"},
+    ]
+    state = session(syn_report, syn_bytes)
+    rs.jump(state, "C001")
+    assert state.order.index("C001") < state.order.index("C010")
+    assert state.active_sheet == "Lead"
+    assert rs.finding_cells(state, "C001") == ("Lead", ["A40"], "A40")
+    assert "C001" in rs.findings_at(state, "Lead", "A40")
+    assert "C001" not in rs.findings_at(state, "Kunde's Daten", "C75")
 
 
 def test_workbook_level_finding_keeps_active_sheet(state):

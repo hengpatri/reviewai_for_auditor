@@ -18,6 +18,21 @@ def session(syn_report, syn_bytes):
     return rs.start_session(SYN_NAME, syn_bytes, "r.review.json", json.dumps(syn_report).encode())
 
 
+def test_validation_starts_at_first_finding_in_workbook_order(syn_report, syn_bytes):
+    syn_report["rules"].reverse()
+    state = rs.start_session(SYN_NAME, syn_bytes, "r.review.json", json.dumps(syn_report).encode())
+    start.start_validation(state)
+    assert state.current_id == state.order[0]
+    assert state.order.index("C002") < state.order.index("C010") < state.order.index("C015")
+    assert state.active_sheet == "Lead"
+
+
+def test_validation_does_not_skip_first_follow_up(session):
+    start.start_validation(session)
+    assert session.current_id == "C001"
+    assert session.active_sheet == "Lead"
+
+
 def test_outcomes_count_labels_and_misses(session):
     v, order = ValidationState(), session.order
     for fid in order[:3]:

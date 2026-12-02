@@ -15,8 +15,15 @@ def start_validation(state: SessionState) -> None:
     v = vstate.of(state)
     state.mode = "validate"
     state.page = "v_label"
-    v.started_at = v.started_at or utc_now()
-    rs.ensure_current(state)
+    if v.started_at:
+        rs.ensure_current(state)
+    else:
+        v.started_at = utc_now()
+        first = next((fid for fid in state.order if rs.matches_filters(state, fid)), None)
+        if first is not None:
+            rs.jump(state, first)
+        else:
+            state.current_id = None
     rs.default_sheet(state)
     load_answer_key(
         v,
