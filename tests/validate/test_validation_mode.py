@@ -27,10 +27,12 @@ def test_validation_starts_at_first_finding_in_workbook_order(syn_report, syn_by
     assert state.active_sheet == "Lead"
 
 
-def test_validation_does_not_skip_first_follow_up(session):
-    start.start_validation(session)
-    assert session.current_id == "C001"
-    assert session.active_sheet == "Lead"
+def test_validation_does_not_skip_first_follow_up(position_report, syn_bytes):
+    state = rs.start_session(SYN_NAME, syn_bytes, "r.review.json", json.dumps(position_report).encode())
+    assert state.validation_errors == []
+    start.start_validation(state)
+    assert state.order[:3] == ["C005", "C006", "C003"]
+    assert state.current_id == "C005" and state.active_sheet == "Lead"
 
 
 def test_outcomes_count_labels_and_misses(session):

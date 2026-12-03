@@ -41,6 +41,7 @@ To run it on a server instead, use the `Dockerfile` in this folder; requirements
      theme), the finding list, *Finish review*, and the finding card: message, location chip, possible duplicates
      and other findings at the same cell, the proposed change, the decision controls, the comment, hidden-content
      choices, *Cell details* (value, formula, formatting and visibility as text), and Back / Next / Next open.
+     Each list follows workbook tab, row and column order; findings at the same position retain report order.
 3. **Decide.**
    - Quick Fix: *Apply fix* (only when the change is deterministic), *Reject*, *Mark as manually resolved*, *Keep open*,
      and *Undo* after applying. If the workbook no longer matches the report you see "The workbook has changed since
@@ -58,8 +59,9 @@ validator measures the skill against the workpaper; it never changes the workboo
 *1 Label → 2 Missed → 3 Check → 4 Results*:
 
 1. **Label:** mark each finding *Real problem*, *False alarm* or *Duplicate*, with an optional comment. Findings follow
-   workbook tab order, retaining report order within each tab. Findings on multiple sheets use the first workbook tab;
-   findings without a matching sheet appear last.
+   workbook tab, row and column order, retaining report order at the same position. A finding with multiple locations
+   appears once at its earliest position; ranges use their top-left cell. Findings without a cell position come after
+   located findings on that tab, and findings without a matching sheet appear last.
 2. **Missed:** select a cell or range in the workbook (click, shift+click or drag), pick the rule (or *Other*) and add
    a note. These are problems the skill did not report.
 3. **Check:** all labels and misses on one page, with warnings for unlabelled findings and open suggestions.

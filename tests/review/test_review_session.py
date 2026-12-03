@@ -47,9 +47,40 @@ def test_findings_follow_workbook_sheet_order(syn_report, syn_bytes):
 
     assert report_order.index("C010") < report_order.index("C002")
     assert state.order.index("C002") < state.order.index("C010") < state.order.index("C015")
-    lead_in_report = [fid for fid in report_order if state.findings[fid].sheets == ["Lead"]]
-    assert [fid for fid in state.order if fid in lead_in_report] == lead_in_report
     assert state.order.index("C012") > state.order.index("C015")
+
+
+def test_findings_follow_sheet_row_and_column(position_report, syn_bytes):
+    state = session(position_report, syn_bytes)
+    assert state.order == ["C005", "C006", "C003", "C002", "C004", "C007", "C001", "C008", "C010", "C009"]
+    assert rs.visible_ids(state) == ["C006", "C003", "C002", "C004", "C007", "C001", "C008", "C010", "C009"]
+    rs.set_tab(state, Resolution.FOLLOW_UP)
+    assert rs.visible_ids(state) == ["C005"]
+    assert rs.finding_cells(state, "C005") == ("Lead", ["B3", "A3"], "A3")
+    assert rs.finding_cells(state, "C007")[2] == "C4"
+    assert "C005" in rs.findings_at(state, "Lead", "A3")
+    assert "C005" in rs.findings_at(state, "Lead", "B3")
+    assert "C005" not in rs.findings_at(state, "Kunde's Daten", "A1")
+
+
+def test_invalid_cell_location_sorts_after_valid_cells(position_report, syn_bytes):
+    position_report["rules"][0]["findings"][7]["locations"] = [
+        {"kind": "cell", "sheet": "Lead", "cell": "INVALID"},
+    ]
+    state = session(position_report, syn_bytes)
+    assert state.order.index("C001") < state.order.index("C008") < state.order.index("C010")
+    assert rs.finding_cells(state, "C008") == ("Lead", [], None)
+    assert any("not a valid cell address" in warning.message for warning in state.validation_warnings)
+
+
+def test_first_position_uses_merged_cell_anchor(position_report, syn_bytes):
+    position_report["rules"][0]["findings"][4]["locations"] = [
+        {"kind": "cell", "sheet": "Lead", "cell": "B3"},
+        {"kind": "cell", "sheet": "Lead", "cell": "C2"},
+    ]
+    state = session(position_report, syn_bytes)
+    assert state.order[0] == "C005"
+    assert rs.finding_cells(state, "C005") == ("Lead", ["B3", "A2"], "A2")
 
 
 def test_blocking_errors_keep_the_upload_page(syn_bytes):
@@ -90,14 +121,17 @@ def test_filters_keep_a_valid_current_finding(state):
 
 
 def test_navigation(state):
+    ids = rs.visible_ids(state)
+    assert len(ids) >= 3
+    rs.jump(state, ids[0])
     rs.go(state, "next")
-    assert state.current_id == "C003"
+    assert state.current_id == ids[1]
     rs.go(state, "previous")
     rs.go(state, "previous")
-    assert state.current_id == "C002"
-    rs.decide(state, "C003", D.REJECTED, "", "a1")
+    assert state.current_id == ids[0]
+    rs.decide(state, ids[1], D.REJECTED, "", "a1")
     rs.go(state, "next_open")
-    assert state.current_id == "C004"  # C003 is reviewed and skipped
+    assert state.current_id == ids[2]
     rs.jump(state, "C016")
     assert state.tab == Resolution.FOLLOW_UP and state.current_id == "C016"
 

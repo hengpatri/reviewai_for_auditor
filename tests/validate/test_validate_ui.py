@@ -90,6 +90,18 @@ def test_label_finding_and_next(syn_report, syn_bytes):
     assert at.get("progress")[0].proto.text == f"1 of {len(state.order)} labelled"
 
 
+def test_next_unlabelled_follows_cell_order(position_report, syn_bytes):
+    state, at = validator_app(position_report, syn_bytes)
+    assert state.current_id == "C005"
+    assert at.selectbox(key="v_select").value == "C005"
+    at.button(key="label:real:C005").click().run()
+    at.button(key="v_next_unlabelled").click().run()
+    assert not at.exception and state.current_id == "C006"
+    at.button(key="label:real:C006").click().run()
+    at.button(key="v_next_unlabelled").click().run()
+    assert not at.exception and state.current_id == "C003"
+
+
 def test_label_comment_saved(syn_report, syn_bytes):
     state, at = validator_app(syn_report, syn_bytes)
     at.selectbox(key="v_select").set_value("C002").run()

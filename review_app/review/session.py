@@ -17,7 +17,7 @@ from openpyxl.utils import get_column_letter
 from pydantic import BaseModel, ConfigDict
 
 from review_app.core import intake, limits
-from review_app.core.addresses import col_letter, parse_cell, parse_range
+from review_app.core.addresses import MAX_COL, MAX_ROW, col_letter, parse_cell, parse_range
 from review_app.core.models import (
     REVIEWED_DECISIONS,
     AppliedChange,
@@ -181,16 +181,20 @@ def start_session(workbook_name: str, workbook_bytes: bytes, report_name: str, r
     state.validation_warnings += _location_checks(findings, state.profile)
     state.findings = {f.id: f for f in findings}
     sheet_order = {name: index for index, name in enumerate(state.profile.sheet_names)}
-    state.order = [f.id for f in sorted(findings, key=lambda f: _finding_sheet_index(f, sheet_order))]
+    state.order = [f.id for f in sorted(findings, key=lambda f: _finding_position(f, sheet_order))]
     log.info("Session loaded: %d findings, schema %s", len(findings), meta.schema_version)
     return state
 
 
-def _finding_sheet_index(finding: NormalizedFinding, sheet_order: dict[str, int]) -> int:
-    return min(
-        (sheet_order[loc.sheet] for loc in finding.locations if loc.sheet is not None and loc.sheet in sheet_order),
-        default=len(sheet_order),
-    )
+def _finding_position(finding: NormalizedFinding, sheet_order: dict[str, int]) -> tuple[int, int, int]:
+    positions = []
+    for loc in finding.locations:
+        if loc.sheet is None or loc.sheet not in sheet_order:
+            continue
+        bounds = parse_range(loc.cell or loc.range or loc.anchor)
+        row, col = (bounds.min_row, bounds.min_col) if bounds else (MAX_ROW + 1, MAX_COL + 1)
+        positions.append((sheet_order[loc.sheet], row, col))
+    return min(positions, default=(len(sheet_order), MAX_ROW + 1, MAX_COL + 1))
 
 
 def _location_checks(findings: list[NormalizedFinding], profile: WorkbookProfile) -> list[ValidationIssue]:
@@ -370,7 +374,7 @@ def finding_cells(state: SessionState, fid: str) -> tuple[str | None, list[str],
     if f is None or state.profile is None:
         return None, [], None
     names = state.profile.sheet_names
-    index = _finding_sheet_index(f, {name: i for i, name in enumerate(names)})
+    index, row, col = _finding_position(f, {name: i for i, name in enumerate(names)})
     if index == len(names):
         return None, [], None
     sheet = names[index]
@@ -392,7 +396,8 @@ def finding_cells(state: SessionState, fid: str) -> tuple[str | None, list[str],
         anchor = anchor_of(state.working_bytes, sheet, ref)
         if anchor not in anchors:
             anchors.append(anchor)
-    return sheet, anchors, anchors[0] if anchors else None
+    target = anchor_of(state.working_bytes, sheet, f"{col_letter(col)}{row}") if row <= MAX_ROW else None
+    return sheet, anchors, target
 
 
 def sheet_flags(state: SessionState, sheet: str) -> dict[str, list[dict]]:

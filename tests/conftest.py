@@ -160,3 +160,59 @@ def syn_report(example_report) -> dict:
     report = copy.deepcopy(example_report)
     report["workbook"] = SYN_NAME
     return report
+
+
+@pytest.fixture
+def position_report() -> dict:
+    locations = [
+        [{"kind": "cell", "sheet": "Lead", "cell": "B10"}],
+        [{"kind": "cell", "sheet": "Lead", "cell": "AA3"}],
+        [{"kind": "cell", "sheet": "Lead", "cell": "Z3"}],
+        [{"kind": "cell", "sheet": "Lead", "cell": "AA3"}],
+        [
+            {"kind": "cell", "sheet": "Kunde's Daten", "cell": "A1"},
+            {"kind": "cell", "sheet": "Lead", "cell": "B3"},
+            {"kind": "cell", "sheet": "Lead", "cell": "A3"},
+        ],
+        [{"kind": "cell", "sheet": "Lead", "cell": "A3"}],
+        [{"kind": "range", "sheet": "Lead", "range": "D6:C4"}],
+        [{"kind": "drawing", "sheet": "Lead"}],
+        [{"kind": "workbook"}],
+        [{"kind": "cell", "sheet": "Kunde's Daten", "cell": "A1"}],
+    ]
+    findings = [
+        {
+            "id": f"C{i:03d}",
+            "fingerprint": f"{i:012x}",
+            "locations": locs,
+            "hidden": False,
+            "case": "default",
+            "message": "Finding",
+            "resolution": "follow_up" if i == 5 else "quick_fix",
+            "change": None,
+        }
+        for i, locs in enumerate(locations, 1)
+    ]
+    return {
+        "schema_version": "0.3",
+        "run_id": "position-test",
+        "workbook": SYN_NAME,
+        "reviewed_at": "2026-01-01",
+        "skill_version": "test",
+        "workbook_unchanged": True,
+        "summary": {},
+        "completion": {"status": "Complete", "rules_not_completed": []},
+        "rules": [{
+            "rule_id": "TEST",
+            "status": "FINDING",
+            "title": "Test",
+            "theme": "Test",
+            "what_is_checked": "",
+            "method": {"kind": "test", "reason": "test"},
+            "places_found": [],
+            "coverage": "",
+            "not_tested_parts": [],
+            "warnings": [],
+            "findings": findings,
+        }],
+    }

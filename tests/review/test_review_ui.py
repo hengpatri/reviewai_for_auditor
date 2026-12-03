@@ -42,6 +42,16 @@ def test_review_workspace_shows_the_first_quick_fix(at):
     assert not at.sidebar.button and not at.sidebar.radio  # no sidebar on the review page
 
 
+def test_review_next_follows_cell_order(position_report, syn_bytes):
+    state = make_state(position_report, syn_bytes)
+    at = run_app(state)
+    assert state.current_id == "C006"
+    at.button(key="nav_next").click().run()
+    assert not at.exception and state.current_id == "C003"
+    at.button(key="nav_next").click().run()
+    assert not at.exception and state.current_id == "C002"
+
+
 def test_apply_then_undo(at):
     state = at.session_state["rs"]
     at.button(key="apply:C002").click().run()
@@ -79,6 +89,8 @@ def test_manual_resolution_requires_comment(at):
 def test_follow_up_decision_and_navigation(at):
     state = at.session_state["rs"]
     at.radio(key="nav_tab").set_value(rs.Resolution.FOLLOW_UP).run()
+    rs.jump(state, "C001")
+    at.run()
     assert state.current_id == "C001"
     at.radio(key="fu_choice:C001").set_value(D.RESOLVED).run()
     at.text_area(key="comment:C001").input("TBD").run()
